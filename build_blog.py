@@ -3,7 +3,7 @@
 
 import re
 import xml.etree.ElementTree as ET
-from html import escape
+from html import escape, unescape
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import quote
@@ -260,8 +260,8 @@ def markdown_inline(text):
     )
 
 
-def markdown_text(text):
-    """Escape text while preserving existing paragraph and line breaks."""
+def markdown_text(text, preserve_links=False):
+    """Escape text and optionally preserve the HTTP(S) links in post bodies."""
     escaped_lines = []
     for line in str(text).splitlines():
         escaped = ''.join(
@@ -277,7 +277,14 @@ def markdown_text(text):
             escaped = f'{escaped[:leading_spaces]}{stripped}'
         escaped_lines.append(escaped)
 
-    return '\n'.join(escaped_lines)
+    escaped_text = '\n'.join(escaped_lines)
+    if preserve_links:
+        escaped_text = re.sub(
+            r'\\\[([^\]]+)\\\]\\\((https?://[^)]+)\\\)',
+            r'[\1](\2)',
+            escaped_text,
+        )
+    return escaped_text
 
 
 def first_paragraph(text):
@@ -323,12 +330,12 @@ def parse_case_study(content, source_file):
 
 
 def render_markdown_inline(text):
-    """Render the small inline Markdown subset used by case studies."""
+    """Render the small inline Markdown subset used by posts and case studies."""
     rendered = escape(text, quote=False)
     rendered = re.sub(
         r'\[([^\]]+)\]\((https?://[^)]+)\)',
         lambda match: (
-            f'<a href="{escape(match.group(2), quote=True)}" '
+            f'<a href="{escape(unescape(match.group(2)), quote=True)}" '
             f'target="_blank" rel="noopener">{match.group(1)}</a>'
         ),
         rendered,
@@ -500,9 +507,9 @@ def generate_html(metadata, content, slug):
     tags_html = tag_links(tags)
     footer_html = post_footer(title, slug)
     
-    # Convert plain text paragraphs to HTML paragraphs
+    # Convert paragraphs with the supported inline Markdown to HTML paragraphs
     paragraphs = [p.strip() for p in content.split('\n\n') if p.strip()]
-    html_content = '\n      '.join(f'<p>{escape(p, quote=False)}</p>' for p in paragraphs)
+    html_content = '\n      '.join(f'<p>{render_markdown_inline(p)}</p>' for p in paragraphs)
     
     return f'''<!doctype html>
 <html lang="en">
@@ -753,7 +760,7 @@ def generate_post_markdown(post):
             f"Tags: {', '.join(markdown_inline(tag) for tag in post['tags'])}"
         )
 
-    lines.append(markdown_text(post['body']))
+    lines.append(markdown_text(post['body'], preserve_links=True))
     return '\n\n'.join(lines).strip() + '\n'
 
 
@@ -994,7 +1001,7 @@ def generate_llms_full_txt(posts, case_studies):
                 f"Tags: {', '.join(markdown_inline(tag) for tag in post['tags'])}"
             )
 
-        body_lines = ['', markdown_text(post['body'])]
+        body_lines = ['', markdown_text(post['body'], preserve_links=True)]
         if post['excerpt'].strip() != first_paragraph(post['body']):
             body_lines = ['', markdown_text(post['excerpt']), *body_lines]
 

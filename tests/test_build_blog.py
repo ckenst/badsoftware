@@ -23,6 +23,44 @@ EXPECTED_NAVIGATION = (
 
 
 class SiteBuildTests(unittest.TestCase):
+    def test_post_renders_links_without_exposing_raw_html_or_unsafe_urls(self):
+        body = (
+            'Read [the tooling update](https://example.com/update?first=1&second=2). '
+            '<script>alert("unsafe")</script> '
+            '[unsafe](javascript:alert(1))'
+        )
+
+        html = build_blog.generate_html({'title': 'Link example'}, body, 'link-example')
+
+        self.assertIn(
+            '<a href="https://example.com/update?first=1&amp;second=2" '
+            'target="_blank" rel="noopener">the tooling update</a>',
+            html,
+        )
+        self.assertIn('&lt;script&gt;alert("unsafe")&lt;/script&gt;', html)
+        self.assertNotIn('<script>alert("unsafe")</script>', html)
+        self.assertNotIn('href="javascript:', html)
+        self.assertNotIn('&amp;amp;', html)
+
+    def test_post_markdown_mirrors_preserve_links_and_escape_raw_html(self):
+        link = '[the tooling update](https://example.com/update?first=1&second=2)'
+        post = {
+            'title': 'Link example',
+            'date': '2026-12-11',
+            'slug': 'link-example',
+            'excerpt': 'A post with a link.',
+            'tags': [],
+            'body': f'Read {link}.\n\n<script>unsafe</script>',
+        }
+
+        for markdown in (
+            build_blog.generate_post_markdown(post),
+            build_blog.generate_llms_full_txt([post], []),
+        ):
+            with self.subTest(markdown=markdown[:80]):
+                self.assertIn(link, markdown)
+                self.assertIn(r'\<script\>unsafe\</script\>', markdown)
+
     def assert_has_primary_navigation(self, html):
         for href, label in EXPECTED_NAVIGATION:
             with self.subTest(href=href):

@@ -26,7 +26,7 @@ Insight articles are written as simple text files in the `posts/` directory and 
 
 1. Create a new `.txt` file in the `posts/` directory
 2. Add metadata at the top (title, date, slug, excerpt, tags) followed by `---`
-3. Write your content as plain text paragraphs (separated by blank lines)
+3. Write your content as paragraphs separated by blank lines. Inline Markdown links (`[label](https://example.com)`) and bold text (`**text**`) are supported.
 4. Run `python3 build_blog.py` to generate the HTML
 
 Example format:
