@@ -23,6 +23,68 @@ EXPECTED_NAVIGATION = (
 
 
 class SiteBuildTests(unittest.TestCase):
+    def test_build_refreshes_homepage_with_two_newest_posts(self):
+        original_homepage = (REPOSITORY_ROOT / 'docs/index.html').read_text()
+        with tempfile.TemporaryDirectory() as temp_directory:
+            workspace = Path(temp_directory)
+            shutil.copytree(REPOSITORY_ROOT / 'posts', workspace / 'posts')
+            shutil.copytree(REPOSITORY_ROOT / 'case-studies', workspace / 'case-studies')
+            (workspace / 'docs').mkdir()
+            homepage_path = workspace / 'docs/index.html'
+            homepage_path.write_text(original_homepage)
+            newest_post = workspace / 'posts/a-newer-post.txt'
+            newest_post.write_text(
+                'title: A newer <post> & update\n'
+                'date: 2026-12-12\n'
+                'slug: a-newer-post\n'
+                'excerpt: More <details> & examples.\n'
+                '---\nA new post.\n'
+            )
+
+            previous_directory = Path.cwd()
+            try:
+                os.chdir(workspace)
+                build_blog.main()
+                homepage = homepage_path.read_text()
+                self.assertEqual(
+                    re.findall(r'class="news-card" href="([^"]+)"', homepage),
+                    [
+                        '/blog/a-newer-post.html',
+                        '/blog/knowing-how-things-work-still-matters.html',
+                    ],
+                )
+                self.assertIn('<h4>A newer &lt;post&gt; &amp; update</h4>', homepage)
+                self.assertIn('<p>More &lt;details&gt; &amp; examples.</p>', homepage)
+                self.assertIn('December 12, 2026', homepage)
+
+                newest_post.unlink()
+                build_blog.main()
+                refreshed_homepage = homepage_path.read_text()
+                self.assertEqual(
+                    re.findall(r'class="news-card" href="([^"]+)"', refreshed_homepage),
+                    [
+                        '/blog/knowing-how-things-work-still-matters.html',
+                        '/blog/conversation-driven-development.html',
+                    ],
+                )
+
+                for post_file in (workspace / 'posts').glob('*.txt'):
+                    if post_file.name != 'template.txt':
+                        post_file.unlink()
+                build_blog.main()
+                empty_homepage = homepage_path.read_text()
+                self.assertNotIn('class="news-card"', empty_homepage)
+            finally:
+                os.chdir(previous_directory)
+
+            for html in (homepage, refreshed_homepage, empty_homepage):
+                with self.subTest(homepage=html[:40]):
+                    without_cards = lambda text: re.sub(
+                        r'(<div class="news-grid">).*?(</div>)',
+                        r'\1\2', text, flags=re.DOTALL,
+                    )
+                    self.assertEqual(without_cards(html), without_cards(original_homepage))
+
     def test_post_renders_links_without_exposing_raw_html_or_unsafe_urls(self):
         body = (
             'Read [the tooling update](https://example.com/update?first=1&second=2). '
@@ -79,6 +141,8 @@ class SiteBuildTests(unittest.TestCase):
             shutil.copytree(REPOSITORY_ROOT / 'posts', workspace / 'posts')
             shutil.copytree(REPOSITORY_ROOT / 'case-studies', workspace / 'case-studies')
             (workspace / 'docs').mkdir()
+
+            shutil.copyfile(REPOSITORY_ROOT / 'docs/index.html', workspace / 'docs/index.html')
 
             previous_directory = Path.cwd()
             try:

@@ -58,6 +58,7 @@ This will:
 - Process all `.md` files in the `case-studies/` directory
 - Generate HTML files in `docs/blog/` 
 - Update the blog index page at `docs/blog/index.html`
+- Refresh the homepage’s “Latest news” section with the two newest posts
 - Generate the Case Studies index and detail pages in `docs/case-studies/`
 - Generate the crawler sitemap at `docs/sitemap.xml`
 - Generate the agent-friendly site index at `docs/llms.txt`

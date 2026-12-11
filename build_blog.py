@@ -546,6 +546,33 @@ def generate_html(metadata, content, slug):
 '''
 
 
+def update_homepage_latest_news(posts):
+    """Refresh the two newest post cards without changing the rest of the homepage."""
+    homepage_path = Path('docs/index.html')
+    homepage = homepage_path.read_text(encoding='utf-8')
+    start_marker = '<!-- latest-news:start -->'
+    end_marker = '<!-- latest-news:end -->'
+    if homepage.count(start_marker) != 1 or homepage.count(end_marker) != 1:
+        raise ValueError('Homepage must contain exactly one pair of latest-news markers')
+    start = homepage.index(start_marker) + len(start_marker)
+    end = homepage.index(end_marker)
+    if end < start:
+        raise ValueError('Homepage latest-news markers are out of order')
+
+    cards = []
+    for post in sorted(posts, key=lambda post: post['date'], reverse=True)[:2]:
+        cards.append(f'''        <a class="news-card" href="/blog/{quote(post['slug'])}.html">
+          <h4>{escape(post['title'], quote=False)}</h4>
+          <p>{escape(post['excerpt'], quote=False)}</p>
+          <span class="blog-meta">{format_date(post['date'])}</span>
+        </a>''')
+    cards_html = '\n'.join(cards)
+    homepage_path.write_text(
+        f'{homepage[:start]}\n{cards_html}\n        {homepage[end:]}',
+        encoding='utf-8',
+    )
+
+
 def generate_index(posts):
     """Generate the insights index HTML."""
     # Sort posts by date (newest first)
@@ -1070,6 +1097,9 @@ def main():
         with open(index_file, 'w', encoding='utf-8') as f:
             f.write(index_html)
         print(f"\nGenerated blog index with {len(posts)} post(s)")
+
+    update_homepage_latest_news(posts)
+    print('Updated homepage latest news')
 
     case_studies = []
     for case_study_file in sorted(case_studies_source_dir.glob('*.md')):
