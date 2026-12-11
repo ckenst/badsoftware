@@ -44,11 +44,11 @@
   </url>
   <url>
     <loc>https://badsoftware.com/blog/index.html</loc>
-    <lastmod>2026-06-18</lastmod>
+    <lastmod>2026-12-11</lastmod>
   </url>
   <url>
     <loc>https://badsoftware.com/blog/index.html.md</loc>
-    <lastmod>2026-06-18</lastmod>
+    <lastmod>2026-12-11</lastmod>
   </url>
   <url>
     <loc>https://badsoftware.com/case-studies/index.html</loc>
@@ -61,6 +61,14 @@
   </url>
   <url>
     <loc>https://badsoftware.com/llms-full.txt</loc>
+  </url>
+  <url>
+    <loc>https://badsoftware.com/blog/knowing-how-things-work-still-matters.html</loc>
+    <lastmod>2026-12-11</lastmod>
+  </url>
+  <url>
+    <loc>https://badsoftware.com/blog/knowing-how-things-work-still-matters.html.md</loc>
+    <lastmod>2026-12-11</lastmod>
   </url>
   <url>
     <loc>https://badsoftware.com/blog/conversation-driven-development.html</loc>
